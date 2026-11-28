@@ -36,7 +36,7 @@ from inverter import (
     line_to_line_voltages,
 )
 from bldc import BLDCMotor, TimeSimulation, bldc_step_switched
-from simulations import SIX_STEP_THETA_OFFSET
+from simulacao.constantes import SIX_STEP_THETA_OFFSET
 
 
 # ----------------------------------------------------------------------

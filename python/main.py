@@ -1,10 +1,21 @@
-from simulations import (
+from simulacao import (
     simulation_bldc_malha_corrente_velocidade,
     simulation_bldc_velocidade_vf,
     simulation_bldc_velocidade,
     simulation_bldc_velocidade_medio,
 )
 from params import get_args
+
+# Simulacoes disponiveis para o motor BLDC (pacote simulacao/)
+SIMULACOES_BLDC = {
+    "malha_corrente_velocidade": simulation_bldc_malha_corrente_velocidade,
+    "velocidade": simulation_bldc_velocidade,
+    "velocidade_medio": simulation_bldc_velocidade_medio,
+    "velocidade_vf": simulation_bldc_velocidade_vf,
+}
+
+# Simulacao executada quando o motor e "bldc" (uma das chaves acima)
+SIMULACAO_BLDC = "velocidade_medio"
 
 # Parametros exibidos antes da simulacao, na ordem e nos grupos de params.py
 GRUPOS_PARAMETROS = [
@@ -69,10 +80,7 @@ if __name__ == "__main__":
     if motor_type == "dc":
         raise SystemExit("Erro: nao ha simulacao disponivel para o motor DC.")
     elif motor_type == "bldc":
-        # simulacao = simulation_bldc_malha_corrente_velocidade
-        # simulacao = simulation_bldc_velocidade
-        simulacao = simulation_bldc_velocidade_medio
-        # simulacao = simulation_bldc_velocidade_vf
+        simulacao = SIMULACOES_BLDC[SIMULACAO_BLDC]
     else:
         raise SystemExit(
             f'Erro: tipo de motor desconhecido "{motor_type}" '

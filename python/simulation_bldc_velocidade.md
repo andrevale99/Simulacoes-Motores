@@ -3,11 +3,11 @@
 Este documento descreve as funções dos módulos [bldc.py](bldc.py) e
 [inverter.py](inverter.py) usadas pela simulação de controle de velocidade
 do BLDC com comutação six-step,
-[`simulation_bldc_velocidade`](simulations.py#L246).
+[`simulation_bldc_velocidade`](simulacao/velocidade.py#L29).
 
 ## Visão geral: um passo da simulação
 
-A cada passo `dt`, o laço principal ([simulations.py:368-438](simulations.py#L368-L438)) faz:
+A cada passo `dt`, o laço principal ([simulacao/velocidade.py:151-221](simulacao/velocidade.py#L151-L221)) faz:
 
 ```
 theta_e = (P * theta_r) mod 2pi                       # posição elétrica do rotor
@@ -31,7 +31,7 @@ a planta: inversor e motor.
 
 ### Variante com o modelo médio do inversor
 
-[`simulation_bldc_velocidade_medio`](simulations.py#L463) chama a mesma
+[`simulation_bldc_velocidade_medio`](simulacao/velocidade_medio.py#L7) chama a mesma
 função com `modelo_medio=True`. O controle (PID, V/f, setores) é igual. Só
 muda a planta, que passa a ser:
 
@@ -90,7 +90,7 @@ six-step. Em `bldc_step_switched()`, a função de forma de cada fase é
 `f_k = -trapezoidal_back_emf(theta_e + phi_k)`, com `phi_a = 0`,
 `phi_b = -120°` e `phi_c = +120°`. O sinal negativo e essa defasagem
 explicam o deslocamento de 150° em
-[`SIX_STEP_THETA_OFFSET`](simulations.py#L426): é o ângulo que faz a
+[`SIX_STEP_THETA_OFFSET`](simulacao/constantes.py#L16): é o ângulo que faz a
 comutação coincidir com os patamares da FCEM, como fariam os sensores Hall.
 
 ### `bldc_step_switched(gates, inverter, motor, time, Tl, trapezoidal_back_emf_flag)`
