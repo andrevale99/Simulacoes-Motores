@@ -37,9 +37,9 @@ MOSTRAR="${MOSTRAR:-0}"               # 1 abre as janelas dos graficos
 
 # Um conjunto de ganhos por simulacao (flags do main.py)
 GANHOS=(
-    "--KpOmega 20 --KiOmega 8 --KdOmega 0.005 --Ttl 0 --Tlnew 0.0"
-    "--KpOmega 10 --KiOmega 5 --KdOmega 0.001 --Ttl 0 --Tlnew 0.0"
-    "--KpOmega 5 --KiOmega 1 --KdOmega 0.01 --Ttl 0 --Tlnew 0.0"
+    "--KpOmega 30 --KiOmega 20 --KdOmega 0.005 --Ttl 0 --Tlnew 0.0"
+    "--KpOmega 15 --KiOmega 10 --KdOmega 0.005 --Ttl 0 --Tlnew 0.0"
+    "--KpOmega 5 --KiOmega 5 --KdOmega 0.001 --Ttl 0 --Tlnew 0.0"
 )
 
 # Tempo final [s] de cada simulacao (--Tf do main.py), na mesma ordem de GANHOS
