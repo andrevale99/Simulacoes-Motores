@@ -4,16 +4,16 @@ medio do inversor.
 """
 import math
 
-from inverter import (
+from lib.inverter import (
     Inverter,
     inverter_output_voltage,
     six_step_sector,
     six_step_duties,
 )
-from bldc import BLDCMotor, TimeSimulation, bldc_step
-from auxs import rpm_to_rads, TWO_PI
-from progressbar import progress_bar_init, progress_bar_update, progress_bar_finish
-from vf_ramp import VfRamp
+from models.bldc import BLDCMotor, TimeSimulation, bldc_step
+from lib.auxs import rpm_to_rads, TWO_PI
+from lib.progressbar import progress_bar_init, progress_bar_update, progress_bar_finish
+from lib.vf_ramp import VfRamp
 
 from .constantes import (
     VF_ALIGN_U, VF_ALIGN_T, VF_START_RPM,

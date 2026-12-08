@@ -3,14 +3,14 @@ FOC do motor BLDC em cascata (velocidade -> corrente), com SVPWM.
 """
 import math
 
-from pid_controller import pid_controller_init, pid_controller_update
-from svpwm import svpwm_init, svpwm_modulate, svpwm_carrier, svpwm_gate_state
-from inverter import Inverter, inverter_output_voltage
-from transforms import clarke_transform, park_transform, park_inverse_transform
-from bldc import BLDCMotor, TimeSimulation, bldc_step
-from auxs import rpm_to_rads, TWO_PI
-from progressbar import progress_bar_init, progress_bar_update, progress_bar_finish
-from vf_ramp import VfRamp
+from lib.pid_controller import pid_controller_init, pid_controller_update
+from lib.svpwm import svpwm_init, svpwm_modulate, svpwm_carrier, svpwm_gate_state
+from lib.inverter import Inverter, inverter_output_voltage
+from lib.transforms import clarke_transform, park_transform, park_inverse_transform
+from models.bldc import BLDCMotor, TimeSimulation, bldc_step
+from lib.auxs import rpm_to_rads, TWO_PI
+from lib.progressbar import progress_bar_init, progress_bar_update, progress_bar_finish
+from lib.vf_ramp import VfRamp
 
 from .constantes import (
     PI_IQ_MIN, PI_IQ_MAX,
@@ -147,9 +147,12 @@ def simulation_bldc_malha_corrente_velocidade(args):
             if t >= t_next_omega:
                 if rampa_troca:
                     # Depois da troca, vai em rampa ate omega_ref, nos 2 sentidos
+                    # (fim da rampa por distancia, nao por igualdade de float)
                     passo = omega_cmd_rate*dtOmega
-                    omega_cmd += max(-passo, min(omega_ref - omega_cmd, passo))
-                    rampa_troca = omega_cmd != omega_ref
+                    if abs(omega_ref - omega_cmd) <= passo:
+                        omega_cmd, rampa_troca = omega_ref, False
+                    else:
+                        omega_cmd += math.copysign(passo, omega_ref - omega_cmd)
                 iq_ref_hold = pid_controller_update(pi_omega, omega_cmd, motor.omega_r)
                 t_next_omega += dtOmega
             iq_ref = iq_ref_hold

@@ -5,8 +5,8 @@ com inversor chaveado (perna a perna) ou medio.
 import bisect
 import math
 
-from pid_controller import pid_controller_init, pid_controller_update
-from inverter import (
+from lib.pid_controller import pid_controller_init, pid_controller_update
+from lib.inverter import (
     Inverter,
     inverter_output_voltage,
     inverter_carrier,
@@ -14,10 +14,10 @@ from inverter import (
     six_step_gates,
     six_step_duties,
 )
-from bldc import BLDCMotor, TimeSimulation, bldc_step, bldc_step_switched
-from auxs import rpm_to_rads, TWO_PI
-from progressbar import progress_bar_init, progress_bar_update, progress_bar_finish
-from vf_ramp import VfRamp
+from models.bldc import BLDCMotor, TimeSimulation, bldc_step, bldc_step_switched
+from lib.auxs import rpm_to_rads, TWO_PI
+from lib.progressbar import progress_bar_init, progress_bar_update, progress_bar_finish
+from lib.vf_ramp import VfRamp
 
 from .constantes import (
     SIX_STEP_THETA_OFFSET,
@@ -154,7 +154,7 @@ def simulation_bldc_velocidade(args, modelo_medio=False):
         if t > time_sim.tf:
             break
 
-        # Para facilitar a vida, sem nova carga
+        # Degrau de carga: a partir de Ttl, o torque de carga passa a Tlnew
         if t >= args.Ttl:
             args.Tl = args.Tlnew
 
@@ -183,9 +183,13 @@ def simulation_bldc_velocidade(args, modelo_medio=False):
                 alvo = omega_alvo(t)
                 if rampa_troca:
                     # Depois da troca, vai em rampa ate o vetor, nos 2 sentidos
+                    # (fim da rampa por distancia, nao por igualdade de float:
+                    # omega_cmd + (alvo - omega_cmd) nem sempre da alvo exato)
                     passo = omega_cmd_rate*dtOmega
-                    omega_cmd += max(-passo, min(alvo - omega_cmd, passo))
-                    rampa_troca = omega_cmd != alvo
+                    if abs(alvo - omega_cmd) <= passo:
+                        omega_cmd, rampa_troca = alvo, False
+                    else:
+                        omega_cmd += math.copysign(passo, alvo - omega_cmd)
                 else:
                     omega_cmd = alvo
                 duty_ref = pid_controller_update(pi_omega, omega_cmd/omega_ref,

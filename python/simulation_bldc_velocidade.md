@@ -1,13 +1,13 @@
 # `simulation_bldc_velocidade`: funções de `bldc.py` e `inverter.py`
 
-Este documento descreve as funções dos módulos [bldc.py](bldc.py) e
-[inverter.py](inverter.py) usadas pela simulação de controle de velocidade
+Este documento descreve as funções dos módulos [models/bldc.py](models/bldc.py) e
+[lib/inverter.py](lib/inverter.py) usadas pela simulação de controle de velocidade
 do BLDC com comutação six-step,
 [`simulation_bldc_velocidade`](simulacao/velocidade.py#L29).
 
 ## Visão geral: um passo da simulação
 
-A cada passo `dt`, o laço principal ([simulacao/velocidade.py:151-221](simulacao/velocidade.py#L151-L221)) faz:
+A cada passo `dt`, o laço principal ([simulacao/velocidade.py:151-224](simulacao/velocidade.py#L151-L224)) faz:
 
 ```
 theta_e = (P * theta_r) mod 2pi                       # posição elétrica do rotor
@@ -48,7 +48,7 @@ pode ser bem maior (por exemplo, `--dt 1e-5`).
 
 ---
 
-## `bldc.py`
+## `models/bldc.py`
 
 ### `BLDCMotor` (dataclass)
 
@@ -65,7 +65,7 @@ Guarda os parâmetros e o estado do motor.
 | `theta_r`, `omega_r` | ângulo e velocidade mecânicos |
 | `Te` | torque eletromagnético |
 
-Na simulação, o motor é criado com os valores de `params.py` e atualizado
+Na simulação, o motor é criado com os valores de `lib/params.py` e atualizado
 in-place por `bldc_step_switched()`.
 
 ### `TimeSimulation` (dataclass)
@@ -95,7 +95,7 @@ comutação coincidir com os patamares da FCEM, como fariam os sensores Hall.
 
 ### `bldc_step_switched(gates, inverter, motor, time, Tl, trapezoidal_back_emf_flag)`
 
-[bldc.py:71](bldc.py#L71). **É a função central da simulação:** integra
+[models/bldc.py:71](models/bldc.py#L71). **É a função central da simulação:** integra
 um passo de `dt` do conjunto inversor + motor, com neutro isolado (estrela
 sem fio de neutro). Ela não recebe tensões prontas: as tensões dependem do
 estado das chaves **e** do sentido das correntes, por causa dos diodos de
@@ -155,7 +155,7 @@ O modelo reproduz naturalmente:
 
 ---
 
-## `inverter.py`
+## `lib/inverter.py`
 
 ### `Inverter` (dataclass)
 
@@ -208,7 +208,7 @@ Tabela que diz, para cada setor, o papel de cada fase:
 
 ### `six_step_gates(sector, duty, carrier)`
 
-[inverter.py:223](inverter.py#L223). Traduz o setor e o duty no comando das
+[lib/inverter.py:228](lib/inverter.py#L228). Traduz o setor e o duty no comando das
 chaves de cada perna, no esquema **H_PWM-L_ON**:
 
 | Papel da fase | Comando da perna |
@@ -228,7 +228,7 @@ comparação `1 if duty > carrier else 0`.
 
 ### `inverter_phase_voltages(inverter, gates, iabc, eabc, R)`
 
-[inverter.py:318](inverter.py#L318). Chamada por `bldc_step_switched()`.
+[lib/inverter.py:323](lib/inverter.py#L323). Chamada por `bldc_step_switched()`.
 Resolve o inversor perna a perna com o motor em estrela e neutro isolado:
 
 1. tensão de polo de cada perna com
@@ -247,7 +247,7 @@ e `None` para as abertas, e o estado dos diodos, usado depois por
 
 ### `inverter_diode_blocking(diode, iabc)`
 
-[inverter.py:366](inverter.py#L366). Chamada por `bldc_step_switched()`
+[lib/inverter.py:371](lib/inverter.py#L371). Chamada por `bldc_step_switched()`
 depois da integração das correntes. Um diodo só conduz num sentido: se a
 corrente de uma perna que conduzia por diodo cruzou zero, ela vai a zero (a
 fase abre). Se restarem duas correntes, elas são ajustadas para valores
@@ -256,7 +256,7 @@ corrigidas.
 
 ### `inverter_pole_voltages(inverter, gates, currents)`
 
-[inverter.py:274](inverter.py#L274). Chamada dentro de
+[lib/inverter.py:279](lib/inverter.py#L279). Chamada dentro de
 `inverter_phase_voltages()`. Determina a tensão de polo de cada perna (em relação
 ao negativo do barramento) a partir do comando e do sentido da corrente:
 
@@ -273,7 +273,7 @@ bloqueio do diodo quando a corrente cruza zero (`inverter_diode_blocking()`).
 
 ### `inverter_open_leg_clamp(inverter, v_open)`
 
-[inverter.py:303](inverter.py#L303). Também é chamada dentro de
+[lib/inverter.py:308](lib/inverter.py#L308). Também é chamada dentro de
 `inverter_phase_voltages()`. Uma perna aberta só continua aberta enquanto a
 tensão que a FCEM impõe no seu polo (`v_open = vn + e_k`) estiver dentro do
 barramento:

@@ -17,12 +17,12 @@
 # referencia de velocidade do ultimo numero do nome do csv.
 #
 # Uso (a partir de qualquer diretorio):
-#     ./rodar-ganhos.sh 900 1150 1700     # um rpm por simulacao
-#     ./rodar-ganhos.sh                   # sem argumentos, pergunta os rpm
+#     ./rodar-simulacoes.sh 900 1150 1700     # um rpm por simulacao
+#     ./rodar-simulacoes.sh                   # sem argumentos, pergunta os rpm
 #
 # As variaveis abaixo podem ser trocadas pelo ambiente, por exemplo:
-#     SAIDA=img/teste MOSTRAR=1 ./rodar-ganhos.sh 900 1150 1700
-#     EXTRA="--Vdc 12" ./rodar-ganhos.sh 900 1150 1700   # flags extras para o main.py
+#     SAIDA=img/teste MOSTRAR=1 ./rodar-simulacoes.sh 900 1150 1700
+#     EXTRA="--Vdc 12" ./rodar-simulacoes.sh 900 1150 1700   # flags extras para o main.py
 
 set -euo pipefail
 

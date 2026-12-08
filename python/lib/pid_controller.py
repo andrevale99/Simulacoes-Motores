@@ -1,5 +1,5 @@
 """
-pi_controller.py
+pid_controller.py
 
 Controlador PID (Proporcional-Integral-Derivativo) com anti-windup
 por saturacao (clamping). O ganho derivativo (Kd) e opcional: se
@@ -21,9 +21,9 @@ quando a saida satura, o termo integral e corrigido para nao
 continuar acumulando erro na direcao da saturacao.
 
 Uso:
-    pid = pi_controller_init(Kp, Ki, Ts, has_min, out_min, has_max, out_max, Kd)
-    u = pi_controller_update(pid, referencia, realimentacao)
-    pi_controller_reset(pid)   # zera integral e memoria da derivada
+    pid = pid_controller_init(Kp, Ki, Kd, Ts, has_min, out_min, has_max, out_max)
+    u = pid_controller_update(pid, referencia, realimentacao)
+    pid_controller_reset(pid)   # zera integral e memoria da derivada
 """
 
 import math

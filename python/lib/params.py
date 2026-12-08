@@ -203,9 +203,17 @@ def _rpm_ref_arg(value):
         raise argparse.ArgumentTypeError(str(e))
 
 
+def _bool_arg(value):
+    try:
+        return parse_bool(value)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e))
+
+
 def build_arg_parser():
     parser = argparse.ArgumentParser(
-        description="Simulacao closedloop BLDC/PMSM (FOC + SVPWM).",
+        description="Simulacao do motor BLDC (FOC + SVPWM, six-step ou V/f; "
+                    "a simulacao e escolhida em main.py).",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
 
@@ -266,13 +274,14 @@ def build_arg_parser():
     g_ref.add_argument("--rpm", type=float, default=None, help="rpm - velocidade de referencia")
     g_ref.add_argument("--rpm-ref", dest="rpmRef", type=_rpm_ref_arg, default=None,
                         help='vetor de referencia em degraus "t0:rpm0, t1:rpm1, ..." '
-                             "(so simulation_bldc_velocidade; vazio = usa --rpm)")
+                             "(so nas simulacoes six-step velocidade e velocidade_medio; "
+                             "vazio = usa --rpm)")
 
     # Malha aberta
     g_open = parser.add_argument_group("Partida em malha aberta")
-    g_open.add_argument("--malha-aberta", dest="MalhaAberta", type=str, default=None,
+    g_open.add_argument("--malha-aberta", dest="MalhaAberta", type=_bool_arg, default=None,
                          help="true/false, yes/no, on/off, 1/0 - "
-                              "partida com fonte de alimentacao senoidal")
+                              "partida em malha aberta por rampa V/f")
 
     # Saida
     g_out = parser.add_argument_group("Saida")
@@ -299,8 +308,6 @@ def get_args(argv=None):
     for key in DEFAULTS:
         cli_value = getattr(cli_args, key, None)
         if cli_value is not None:
-            if key == "MalhaAberta" and isinstance(cli_value, str):
-                cli_value = parse_bool(cli_value)
             values[key] = cli_value
 
     return argparse.Namespace(**values)

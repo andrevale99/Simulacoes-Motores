@@ -23,7 +23,7 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 
-from inverter import (
+from lib.inverter import (
     TWO_PI,
     Inverter,
     inverter_output_voltage,
@@ -35,7 +35,7 @@ from inverter import (
     six_step_gates,
     line_to_line_voltages,
 )
-from bldc import BLDCMotor, TimeSimulation, bldc_step_switched
+from models.bldc import BLDCMotor, TimeSimulation, bldc_step_switched
 from simulacao.constantes import SIX_STEP_THETA_OFFSET
 
 

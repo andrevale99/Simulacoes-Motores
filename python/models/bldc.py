@@ -1,7 +1,7 @@
 import math
 from dataclasses import dataclass, field
-from auxs import rads_to_rpm, rpm_to_rads, TWO_PI
-from inverter import inverter_phase_voltages, inverter_diode_blocking
+from lib.auxs import rads_to_rpm, rpm_to_rads, TWO_PI
+from lib.inverter import inverter_phase_voltages, inverter_diode_blocking
 
 PHI_A = 0.0
 PHI_B = -2*math.pi/3

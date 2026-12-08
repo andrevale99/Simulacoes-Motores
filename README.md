@@ -3,44 +3,50 @@
 Simulador de motores BLDC (e, em parte, DC) em Python, com modelos de
 inversor trifásico, modulação SVPWM e six-step, controladores PID e
 partida em malha aberta por rampa V/f. O repositório também traz arquivos
-de parâmetros de motores retirados da literatura, um script para comparar
-a simulação com ensaios de bancada e um firmware de controle de velocidade
-de motor DC para STM32F411.
+de parâmetros de motores retirados da literatura e scripts para gerar os
+gráficos das simulações e compará-las com ensaios de bancada.
 
 ## Estrutura
 
 ```
 .
-├── python/                  simulador
-│   ├── main.py              ponto de entrada
-│   ├── params.py            parâmetros: defaults, arquivo de config e CLI
-│   ├── simulations.py       laços de simulação (FOC, six-step, V/f)
-│   ├── bldc.py              modelo do motor BLDC
-│   ├── dc_motor.py          modelo do motor DC com escovas
-│   ├── inverter.py          inversor de dois níveis e comutação six-step
-│   ├── svpwm.py             modulação vetorial (SVPWM)
-│   ├── transforms.py        transformadas de Clarke e Park
-│   ├── pid_controller.py    PID com anti-windup e PID não linear (NPID)
-│   ├── vf_ramp.py           partida em malha aberta por rampa V/f
-│   ├── graficos.py          gráficos e FFT das correntes a partir do CSV
-│   ├── ganhos.py            cálculo dos ganhos dos PIs a partir do motor
-│   ├── exemplos.py          exemplos de uso do inversor e do BLDC
-│   ├── progressbar.py       barra de progresso da simulação
-│   ├── auxs.py              conversões rpm <-> rad/s
+├── python/                          simulador
+│   ├── main.py                      ponto de entrada
+│   ├── exemplos.py                  exemplos de uso do inversor e do BLDC
+│   ├── simulacao/                   laços de simulação, um por arquivo
+│   │   ├── malha_corrente_velocidade.py   FOC + SVPWM
+│   │   ├── velocidade.py            six-step com inversor perna a perna
+│   │   ├── velocidade_medio.py      six-step com o modelo médio do inversor
+│   │   ├── velocidade_vf.py         só a partida V/f (malha aberta)
+│   │   └── constantes.py            constantes da partida V/f e do six-step
+│   ├── models/
+│   │   ├── bldc.py                  modelo do motor BLDC
+│   │   └── dc.py                    modelo do motor DC com escovas
+│   ├── lib/
+│   │   ├── params.py                parâmetros: defaults, arquivo de config e CLI
+│   │   ├── inverter.py              inversor de dois níveis, six-step e perna a perna
+│   │   ├── svpwm.py                 modulação vetorial (SVPWM)
+│   │   ├── transforms.py            transformadas de Clarke e Park
+│   │   ├── pid_controller.py        PID com anti-windup e PID não linear (NPID)
+│   │   ├── vf_ramp.py               partida em malha aberta por rampa V/f
+│   │   ├── ganhos.py                cálculo dos ganhos dos PIs a partir do motor
+│   │   ├── progressbar.py           barra de progresso da simulação
+│   │   └── auxs.py                  conversões rpm <-> rad/s
+│   ├── tools/                       gráficos a partir do CSV das simulações
+│   ├── rodar-simulacoes.sh          roda várias simulações e gera os gráficos
+│   ├── comparar-ensaio.sh           compara simulações com ensaios de bancada
 │   ├── simulation_bldc_velocidade.md   documentação da simulação six-step
-│   └── testesBancada/       comparação com ensaios de bancada
-├── motors/
-│   ├── bldc/                arquivos de parâmetros de motores BLDC
-│   └── dc/                  arquivo de parâmetros de motor DC
-└── firmwares/
-    └── DcMotorControl/      firmware STM32F411 + FreeRTOS (motor DC)
+│   └── test/                        logs de ensaio (stm32/) e resultados
+└── motors/
+    ├── bldc/                        arquivos de parâmetros de motores BLDC
+    └── dc/                          arquivo de parâmetros de motor DC
 ```
 
 ## Requisitos
 
 - Python 3 com `numpy`, `pandas` e `matplotlib`;
-- uma instalação de LaTeX, porque os gráficos usam `text.usetex = True`
-  (em `graficos.py` e em `testesBancada/comparacao_rpm_duty.py`).
+- uma instalação de LaTeX, porque os gráficos de `tools/` usam
+  `text.usetex = True`.
 
 ```bash
 pip install numpy pandas matplotlib
@@ -48,19 +54,18 @@ pip install numpy pandas matplotlib
 
 ## Como usar
 
-Os módulos se importam pelo nome, sem pacote, então rode a partir da
-pasta `python/`. Os gráficos são salvos em `python/img/`, que precisa
-existir:
+Os módulos são importados a partir da pasta `python/` (`lib.*`,
+`models.*`, `simulacao`), então rode tudo de dentro dela:
 
 ```bash
 cd python
-mkdir -p img
-python main.py -c ../motors/bldc/bldc_barros.txt
+python3 main.py -c ../motors/bldc/bldc_barros.txt
 ```
 
 A simulação grava um CSV (separado por `;`) com uma linha por passo de
-integração, salva os gráficos em PDF em `img/` e abre as janelas do
-matplotlib.
+integração. Ela não gera gráficos: eles são feitos depois, a partir do
+CSV, pelos scripts de [tools/](python/tools/) (ver
+[Ferramentas auxiliares](#ferramentas-auxiliares)).
 
 ### Parâmetros
 
@@ -68,14 +73,14 @@ Cada parâmetro é resolvido nesta ordem de prioridade:
 
 1. argumento de linha de comando;
 2. arquivo de configuração passado com `-c`;
-3. valor padrão em `DEFAULTS` ([params.py](python/params.py)).
+3. valor padrão em `DEFAULTS` ([lib/params.py](python/lib/params.py)).
 
 O arquivo de configuração usa o formato `CHAVE = VALOR` (ou
 `CHAVE VALOR`), com comentários iniciados por `#`. Exemplo de sobrescrita
 pela linha de comando:
 
 ```bash
-python main.py -c ../motors/bldc/a2212.txt --rpm 800 --Tf 1.0 -o saida.csv
+python3 main.py -c ../motors/bldc/a2212.txt --rpm 800 --Tf 1.0 -o saida.csv
 ```
 
 | Grupo | Chaves |
@@ -91,33 +96,35 @@ python main.py -c ../motors/bldc/a2212.txt --rpm 800 --Tf 1.0 -o saida.csv
 | Partida | `MalhaAberta` (`true`/`false`, `1`/`0`, ...) |
 | Saída | `file` (ou `-o`/`--file`) |
 
-`python main.py -h` lista todas as opções. `python params.py -c arquivo.txt`
+`python3 main.py -h` lista todas as opções. `python3 lib/params.py -c arquivo.txt`
 mostra os valores finais depois de combinar as três fontes.
 
 ### Escolha da simulação
 
-A simulação BLDC executada é escolhida em [main.py](python/main.py),
-comentando e descomentando as chamadas. Por padrão roda
-`simulation_bldc_velocidade`.
+A simulação BLDC executada é escolhida em [main.py](python/main.py), pela
+constante `SIMULACAO_BLDC`, que recebe uma das chaves do dicionário
+`SIMULACOES_BLDC`. Hoje ela vale `"velocidade_medio"`.
 
-| Função | Controle | Modelo da planta |
-|---|---|---|
-| `simulation_bldc_malha_corrente_velocidade` | FOC: PI de velocidade (1 ms) → `iq_ref`; PIs de `id` e `iq` (a cada `Ts`) → SVPWM | `bldc_step`: tensões de fase vindas das chaves das três pernas |
-| `simulation_bldc_velocidade` | Six-step H_PWM-L_ON; PID de velocidade em pu com saída (duty) em `[0, 1]`; partida V/f opcional (`MalhaAberta`) e referência em degraus (`rpmRef`) | `bldc_step_switched`: inversor perna a perna com diodos de roda livre e fase flutuante aberta |
-| `simulation_bldc_velocidade_vf` | Só a partida V/f em malha aberta: alinhamento, rampa até `rpm` e permanência nessa velocidade, sem PI | `bldc_step_switched` |
+| Chave | Função | Controle | Modelo da planta |
+|---|---|---|---|
+| `malha_corrente_velocidade` | `simulation_bldc_malha_corrente_velocidade` | FOC: PI de velocidade (1 ms) → `iq_ref`; PIs de `id` e `iq` (a cada `Ts`) → SVPWM | `bldc_step`: tensões de fase vindas das chaves das três pernas |
+| `velocidade` | `simulation_bldc_velocidade` | Six-step H_PWM-L_ON; PID de velocidade em pu com saída (duty) em `[0, 1]`; partida V/f opcional (`MalhaAberta`) e referência em degraus (`rpmRef`) | `bldc_step_switched`: inversor perna a perna com diodos de roda livre e fase flutuante aberta |
+| `velocidade_medio` | `simulation_bldc_velocidade_medio` | O mesmo controle de `velocidade` | `bldc_step` com o modelo médio do inversor (`six_step_duties` + `inverter_output_voltage`); aceita `Dt` maior |
+| `velocidade_vf` | `simulation_bldc_velocidade_vf` | Só a partida V/f em malha aberta: alinhamento, rampa até `rpm` e permanência nessa velocidade, sem PI | `bldc_step` com o modelo médio do inversor |
 
 As constantes da partida V/f (`VF_*`) e o deslocamento de comutação
-`SIX_STEP_THETA_OFFSET` ficam em [simulations.py](python/simulations.py).
-A simulação six-step é descrita em detalhes em
+`SIX_STEP_THETA_OFFSET` ficam em
+[simulacao/constantes.py](python/simulacao/constantes.py). A simulação
+six-step é descrita em detalhes em
 [simulation_bldc_velocidade.md](python/simulation_bldc_velocidade.md).
 
-**Motor DC:** o modelo existe em [dc_motor.py](python/dc_motor.py), mas
-no momento não há simulação de motor DC em `simulations.py`. Com
+**Motor DC:** o modelo existe em [models/dc.py](python/models/dc.py), mas
+no momento não há simulação de motor DC em `simulacao/`. Com
 `motor = dc`, o `main.py` termina com uma mensagem de erro.
 
 ### Colunas do CSV
 
-- FOC: `time;Va;Vb;Vc;ia;ib;ic;ea;eb;ec;id;iq;Te;theta_r;omega_r;iq_ref;vd_ref;vq_ref`
+- FOC: `time;Va;Vb;Vc;ia;ib;ic;ea;eb;ec;id;iq;Te;theta_r;omega_r;iq_ref;vd_ref;vq_ref;vf;omega_cmd`
 - Six-step e V/f: `time;Va;Vb;Vc;ia;ib;ic;ea;eb;ec;Te;theta_r;omega_r;duty_ref;sector;vf;omega_cmd;da;db;dc`
 
 `vf` vale 1 enquanto a partida V/f está ativa. `da`, `db` e `dc` são os
@@ -126,7 +133,7 @@ comparação com o ensaio.
 
 ## Modelos
 
-### Motor BLDC ([bldc.py](python/bldc.py))
+### Motor BLDC ([models/bldc.py](python/models/bldc.py))
 
 Motor trifásico em estrela com neutro isolado e FCEM trapezoidal (ou
 senoidal, pela flag `trapezoidal_back_emf_flag`). Para cada fase:
@@ -144,69 +151,93 @@ perna do inversor: chave superior, chave inferior, diodo conduzindo ou
 perna aberta. Com isso, a roda livre no PWM e a corrente de comutação
 aparecem naturalmente.
 
-### Inversor ([inverter.py](python/inverter.py)) e SVPWM ([svpwm.py](python/svpwm.py))
+### Inversor ([lib/inverter.py](python/lib/inverter.py)) e SVPWM ([lib/svpwm.py](python/lib/svpwm.py))
 
 - modelo médio (duty → tensão de fase) e chaveamento com portadora
   triangular;
 - comutação six-step (120°) pela tabela `SIX_STEP_TABLE`;
 - modelo perna a perna com diodos (`six_step_gates`,
-  `inverter_pole_voltages`, `inverter_open_leg_clamp`);
+  `inverter_phase_voltages`, `inverter_diode_blocking`);
 - SVPWM por injeção de sequência zero (`svpwm_modulate`). Na simulação
   FOC, o vetor de tensão é limitado à região linear `|v| <= Vdc/sqrt(3)`.
 
-### Controladores ([pid_controller.py](python/pid_controller.py))
+### Controladores ([lib/pid_controller.py](python/lib/pid_controller.py))
 
 - `PIDController`: PID com derivada sobre a medida (sem *derivative
   kick*) e anti-windup por saturação. Com `Kd = 0` é um PI.
 - `NPIDController`: PID não linear, com ganhos que variam com `|e|` entre
   um mínimo e um máximo, por funções de forma crescentes ou decrescentes.
 
-### Partida V/f ([vf_ramp.py](python/vf_ramp.py))
+### Partida V/f ([lib/vf_ramp.py](python/lib/vf_ramp.py))
 
 Alinhamento em dois passos (para não parar no ponto morto), seguido de uma
 rampa de velocidade com amplitude `u = min(u_offset + u_per_rpm*rpm, u_max)`.
 Não usa realimentação de posição. Termina quando a velocidade medida
 atinge `rpm_end`.
 
-### Motor DC ([dc_motor.py](python/dc_motor.py))
+### Motor DC ([models/dc.py](python/models/dc.py))
 
 Modelo de armadura com uma malha elétrica e uma mecânica, integrado por
-Euler explícito. Rodar o arquivo diretamente executa um autoteste em
-malha aberta.
+Euler explícito. `python3 -m models.dc` (de dentro de `python/`) executa
+um autoteste em malha aberta e salva `dc_motor_autoteste.png`.
 
 ## Ferramentas auxiliares
 
-- **Ganhos dos PIs** ([ganhos.py](python/ganhos.py)): a partir de um
-  arquivo de parâmetros, calcula os ganhos das malhas de corrente
+Todos os comandos abaixo rodam de dentro de `python/`.
+
+- **Ganhos dos PIs** ([lib/ganhos.py](python/lib/ganhos.py)): a partir de
+  um arquivo de parâmetros, calcula os ganhos das malhas de corrente
   (banda em `Fsw/20`) e de velocidade (5 vezes mais lenta) e imprime as
   linhas prontas para colar no arquivo de configuração.
 
   ```bash
-  python ganhos.py ../motors/bldc/bldc_barros.txt
+  python3 lib/ganhos.py ../motors/bldc/bldc_barros.txt
   ```
 
 - **Exemplos** ([exemplos.py](python/exemplos.py)): seis exemplos de uso
   do inversor e do BLDC, do modelo médio ao six-step acionando o motor.
 
   ```bash
-  python exemplos.py              # todos
-  python exemplos.py 4 5          # só os exemplos 4 e 5
-  python exemplos.py --salvar img # salva os gráficos em img/
+  python3 exemplos.py              # todos
+  python3 exemplos.py 4 5          # só os exemplos 4 e 5
+  python3 exemplos.py --salvar img # salva os gráficos em img/
   ```
 
-- **Autoteste do inversor**: `python inverter.py` plota o PWM senoidal e o
-  six-step ideal.
+- **Autoteste do inversor**: `python3 lib/inverter.py` plota o PWM
+  senoidal e o six-step ideal.
 
-- **Comparação com a bancada**
-  ([testesBancada/comparacao_rpm_duty.py](python/testesBancada/comparacao_rpm_duty.py)):
-  sobrepõe o RPM do log do firmware ao da simulação e mostra os duties de
-  cada fase dos dois. A referência de RPM sai do nome do arquivo
-  (`log-1150.csv` → 1150 rpm).
+- **Gráficos** ([tools/](python/tools/)): cada script lê o CSV de uma
+  simulação e salva um PDF. A referência de RPM sai do número no nome do
+  arquivo (`simulacao-1150.csv` → 1150 rpm). Use `-h` em cada um para ver
+  as opções (`-i`/`-f` para recortar o tempo, `--fundo` para marcar a
+  malha aberta e a fechada etc.).
+
+  | Script | Conteúdo |
+  |---|---|
+  | `graf-simulacao-eabc-iabc-te-rpm.py` | FCEM, correntes, torque e RPM |
+  | `graf-dabc-rpm.py` | RPM e duty de cada fase |
+  | `graf-ffts-iabc.py` | FFT das correntes de fase |
+  | `graf-te-idq-rpm.py` | RPM, `id`/`iq` e torque (simulação FOC) |
+  | `graf-comparacao-entre-simu.py` | RPM e corrente de 2 a 8 simulações |
+  | `graf-comparacao-simu-exp.py` | RPM e duties do ensaio (log do firmware) e da simulação |
 
   ```bash
-  python testesBancada/comparacao_rpm_duty.py teste.csv simulacao.csv saida.pdf \
-      [--open-loop] [--fase {a,b,c}] [--t-inicial T] [--t-final T] [--sem-referencia]
+  python3 tools/graf-dabc-rpm.py simulacao-1150.csv img/dabc-1150.pdf
   ```
+
+- **Várias simulações de uma vez**
+  ([rodar-simulacoes.sh](python/rodar-simulacoes.sh)): roda uma simulação
+  por conjunto de ganhos (listas no início do script) e gera o gráfico de
+  cada uma em `test/simulacoes/`.
+
+  ```bash
+  ./rodar-simulacoes.sh 900 1150 1700     # um rpm por simulação
+  ```
+
+- **Comparação com a bancada**
+  ([comparar-ensaio.sh](python/comparar-ensaio.sh)): para cada par
+  configurado no início do script (log do ensaio em `test/stm32/`,
+  CSV da simulação e PDF de saída), roda `graf-comparacao-simu-exp.py`.
 
 ## Motores disponíveis
 
@@ -215,7 +246,7 @@ artigo de onde vieram os parâmetros.
 
 | Arquivo | Origem | P | Vdc [V] | rpm |
 |---|---|---|---|---|
-| `a2212.txt` | motor A2212, com partida V/f | 7 | 12 | 1500 |
+| `a2212.txt` | motor A2212, com partida V/f | 7 | 11 | 1150 |
 | `bldc_1.txt` | parâmetros padrão do simulador | 4 | 24 | 20 |
 | `bldc_2.txt` | — | 7 | 36 | 955 |
 | `bldc_abeykoon.txt` | Shanthar, Abeykoon e Maithripala (CDSR 2022) | 7 | 22 | 2000 |
@@ -227,33 +258,6 @@ artigo de onde vieram os parâmetros.
 
 [motors/dc/motor_teste.txt](motors/dc/motor_teste.txt) traz os parâmetros
 de um motor DC, que hoje não tem simulação associada.
-
-## Firmware `DcMotorControl`
-
-Controle de velocidade de um motor DC com redução e encoder, numa Black
-Pill (STM32F411) com FreeRTOS, sem HAL (registradores e CMSIS):
-
-- driver **DRV8833** em modo paralelo, PWM de 10 kHz no TIM3 (PA6/PA7),
-  nSLEEP em PB0 e nFAULT em PB1 (interrupção que solta o motor);
-- **encoder** em quadratura no TIM4 (PB6/PB7), 11 pulsos por volta e
-  redução de 33,8:1, amostrado a cada 10 ms;
-- **PID** de velocidade no eixo de saída (setpoint de 100 rpm, limite de
-  ±165 rpm);
-- log pela **USART1** (PA9/PA10, 115200 baud): setpoint, rpm, saída do
-  PID e duty de cada canal;
-- LED em PC13 piscando como sinal de vida.
-
-O código próprio fica em `src/` (main, drivers de GPIO, RCC, UART e LCD
-16x2) e `lib/` (drv8833, encoder, pid).
-
-Para compilar e gravar é preciso o `arm-none-eabi-gcc` e um gravador:
-
-```bash
-cd firmwares/DcMotorControl
-make compile                 # gera build/firmware.elf e build/firmware.bin
-make flash                   # grava com st-flash (padrão)
-make flash FLASHER=openocd   # ou openocd / dfu-util
-```
 
 ## Licença
 

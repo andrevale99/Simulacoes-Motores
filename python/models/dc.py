@@ -27,7 +27,7 @@ Integracao: Euler explicito (mesmo metodo usado em bldc_step()).
 """
 
 from dataclasses import dataclass, field
-from auxs import rads_to_rpm, rpm_to_rads
+from lib.auxs import rads_to_rpm, rpm_to_rads
 
 
 # ----------------------------------------------------------------------
@@ -56,30 +56,6 @@ class DCMotor:
 
     theta_r: float = 0.0        # rad   - posicao angular do rotor
     omega_r: float = 0.0        # rad/s - velocidade angular do rotor
-
-    log_file: object = field(default=None, repr=False)
-
-
-
-
-
-# ----------------------------------------------------------------------
-#   LOG
-# ----------------------------------------------------------------------
-
-def dc_motor_log_header(filename):
-    """Cria o arquivo de log e escreve o cabecalho dos dados."""
-    f = open(filename, "w")
-    f.write("time;V;ia;e;Te;omega_r;theta_r\n")
-    return f
-
-
-def dc_motor_log_data(motor, log_file, t, V):
-    """Registra o estado atual do motor no arquivo de log."""
-    log_file.write(
-        f"{t:.6f};{V:.4f};{motor.ia:.6f};{motor.e:.6f};"
-        f"{motor.Te:.6f};{motor.omega_r:.6f};{motor.theta_r:.6f}\n"
-    )
 
 
 # ----------------------------------------------------------------------

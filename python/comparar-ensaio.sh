@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Compara ensaios de bancada (logs do firmware, como
-# test/stm32/teste01/log-1700.csv) com simulacoes, gerando um grafico de
+# test/stm32/log-1700.csv) com simulacoes, gerando um grafico de
 # tools/graf-comparacao-simu-exp.py para cada par: RPM do ensaio e da
 # simulacao e os duty cycles de cada um.
 #
@@ -32,17 +32,17 @@ GRAF_FLAGS="${GRAF_FLAGS:--i 0 -f 8.5}"   # flags dos graficos (ex.: "--fase a")
 MOSTRAR="${MOSTRAR:-1}"        # 1 abre a janela de cada grafico
 
 # ---------------- Comparacao 1 ----------------
-ENSAIO1="test/stm32/backup/log-900.csv"
+ENSAIO1="test/stm32/log-900.csv"
 SIMULACAO1="test/simulacoes/simulacao-mf-900.csv"
 IMAGEM1="img/comparacao-900.pdf"
 
 # ---------------- Comparacao 2 ----------------
-ENSAIO2="test/stm32/backup/log-1150.csv"
+ENSAIO2="test/stm32/log-1150.csv"
 SIMULACAO2="test/simulacoes/simulacao-mf-1150.csv"
 IMAGEM2="img/comparacao-1150.pdf"
 
 # ---------------- Comparacao 3 ----------------
-ENSAIO3="test/stm32/backup/log-1700.csv"
+ENSAIO3="test/stm32/log-1700.csv"
 SIMULACAO3="test/simulacoes/simulacao-mf-1700.csv"
 IMAGEM3="img/comparacao-1700.pdf"
 

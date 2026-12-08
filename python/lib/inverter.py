@@ -3,17 +3,22 @@ inverter.py
 
 Modelo de inversor trifasico de dois niveis (six-switch, topologia
 ponte trifasica / VSI - Voltage Source Inverter), equivalente ao
-inverter.h/inverter.c em C, com tres modos de acionamento:
+inverter.h/inverter.c em C, com quatro modos de acionamento:
 
   1. Tensao media por duty cycle      (inverter_output_voltage)
   2. Chaveamento real via PWM         (switching_output_voltage)
   3. Comutacao six-step (120 graus)   (six_step_commutation)
+  4. Perna a perna, chaves + diodos   (six_step_gates, inverter_phase_voltages,
+                                        inverter_diode_blocking)
 
-Convencao: os tres bracos do inversor compartilham o mesmo barramento
-CC (Vdc). Cada braco tem duas chaves complementares; aqui modelamos
-apenas o estado da chave superior (1 = ligada -> polo em Vdc,
+Convencao dos modos 1 a 3: os tres bracos do inversor compartilham o mesmo
+barramento CC (Vdc). Cada braco tem duas chaves complementares; aqui
+modelamos apenas o estado da chave superior (1 = ligada -> polo em Vdc,
 0 = desligada -> polo em 0V), assumindo chaveamento ideal
-(sem tempo morto, sem quedas de tensao).
+(sem tempo morto, sem quedas de tensao). O modo 4 tem convencao propria
+(ver o bloco "MODO 4" abaixo).
+
+Autoteste: python3 lib/inverter.py (a partir de python/).
 """
 
 from dataclasses import dataclass, field
@@ -454,5 +459,5 @@ if __name__ == "__main__":
 
     plt.tight_layout()
     # plt.savefig("inverter_autoteste.png", dpi=120)
+    print("Autoteste concluido (o grafico nao e salvo; feche a janela para sair).")
     plt.show()
-    print("Autoteste concluido. Grafico salvo em inverter_autoteste.png")

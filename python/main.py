@@ -4,7 +4,7 @@ from simulacao import (
     simulation_bldc_velocidade,
     simulation_bldc_velocidade_medio,
 )
-from params import get_args
+from lib.params import get_args
 
 # Simulacoes disponiveis para o motor BLDC (pacote simulacao/)
 SIMULACOES_BLDC = {
