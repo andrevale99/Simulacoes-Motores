@@ -55,7 +55,7 @@ KdOmega = 0.0           # ganho derivativo - malha de velocidade
 
 KpId    = 0.352         # ganho proporcional - malha de corrente id
 KiId    = 30.159         # ganho integral - malha de corrente id
-dId    = 0.0           # ganho derivativo - malha de corrente id
+KdId    = 0.0          # ganho derivativo - malha de corrente id
 
 KpIq    = 0.352         # ganho proporcional - malha de corrente iq
 KiIq    = 30.159         # ganho integral - malha de corrente iq
